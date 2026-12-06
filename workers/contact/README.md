@@ -29,8 +29,13 @@ and Reply should address the visitor. If it doesn't arrive, run
 
 - The Worker only answers `POST /api/contact`. Everything else on the domain
   is untouched.
-- Spam protection is a hidden trap field plus length limits. If spam becomes
-  a problem, add a rate limit rule for `/api/contact` in the Cloudflare
-  dashboard (Security, WAF, Rate limiting rules).
+- Spam protection: the request must carry the site's Origin header, a hidden
+  trap field must be empty, a page-load timestamp (`ts`, set by
+  `js/contact.js`) must be 3 seconds to 24 hours old, messages with more than
+  2 links are rejected, and lengths are capped. Trap and timing failures
+  report success so bots don't adapt. Visitors with JavaScript off have no
+  timestamp, so their message is dropped silently; that is a known tradeoff.
+  If spam still gets through, add a rate limit rule for `/api/contact` in the
+  Cloudflare dashboard (Security, WAF, Rate limiting rules).
 - Until the Worker is deployed, the form shows its "didn't go through"
   message and points people to the email address.

@@ -13,6 +13,10 @@ const DOMAIN = 'claytoncunninghamdesign.com';
 const FROM = `contact-form@${DOMAIN}`;
 const LIMITS = { name: 120, email: 200, message: 5000 };
 const MAX_BODY_BYTES = 20000;
+const MAX_LINKS = 2;
+const MIN_FILL_MS = 3000;           // faster than this is a script, not a person
+const MAX_FILL_MS = 24 * 3600000;   // a form page left open longer than a day is stale
+const countLinks = s => (s.match(/https?:\/\/|www\./gi) || []).length;
 
 // Header values must never contain line breaks (that is how header
 // injection works), and display names lose quotes and angle brackets.
@@ -60,9 +64,10 @@ export default {
       ? Response.json(ok ? { ok: true } : { ok: false, error }, { status })
       : Response.redirect(`${SITE}/contact.html?${ok ? 'sent' : 'error'}=1`, 303);
 
-    // Only the site's own form may post here
+    // Only the site's own form may post here. Browsers always send Origin
+    // on a form POST, so a request without one is a script.
     const origin = request.headers.get('Origin');
-    if (origin && origin !== SITE) return reply(false, 403, 'forbidden');
+    if (origin !== SITE) return reply(false, 403, 'forbidden');
 
     if (Number(request.headers.get('Content-Length') || 0) > MAX_BODY_BYTES) {
       return reply(false, 413, 'too_large');
@@ -83,6 +88,11 @@ export default {
     // Report success so they don't learn to leave it empty.
     if (field('website')) return reply(true, 200);
 
+    // Timing trap: contact.js stamps the page-load time into "ts". Scripts
+    // that post directly leave it out or send it back instantly.
+    const age = Date.now() - Number(field('ts'));
+    if (!(age >= MIN_FILL_MS && age <= MAX_FILL_MS)) return reply(true, 200);
+
     const name = field('name');
     const email = field('email');
     const message = field('message');
@@ -90,6 +100,9 @@ export default {
     if (name.length > LIMITS.name || email.length > LIMITS.email || message.length > LIMITS.message) {
       return reply(false, 400, 'too_long');
     }
+
+    // Spam is mostly link lists. A real inquiry rarely needs more than a couple.
+    if (countLinks(message) + countLinks(name) > MAX_LINKS) return reply(false, 400, 'too_many_links');
 
     try {
       const to = env.CONTACT_TO;

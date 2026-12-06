@@ -8,6 +8,10 @@
   var button = document.getElementById('contact-submit');
   if (!form || !status || !sent || !button) return;
 
+  // Page-load time, checked by the Worker to spot scripted posts
+  var ts = document.getElementById('contact-ts');
+  if (ts) ts.value = String(Date.now());
+
   var FAILED = 'That didn’t go through. Please email info@claytoncunninghamdesign.com instead.';
 
   function showSent() {
