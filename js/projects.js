@@ -144,7 +144,7 @@ window.CCD_PROJECTS = [
     client: 'Kelley Blue Book',
     title: 'Icons & Illustrations',
     label: 'Growing a renowned leader\'s visual library',
-    tags: ['UI/UX Design', 'Iconography', 'Illustration']
+    tags: ['Iconography', 'Illustration']
   },
   {
     href: 'autotrader-icons.html',
