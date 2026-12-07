@@ -16,19 +16,20 @@
    affects layout. */
 
 (function () {
+  const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 
   function mountRingDots(wrap, options = {}) {
     const o = {
-      // Two full discs behind the photo, stacked: the larger dark one first, the
-      // smaller light one on top. Radii are in multiples of the photo radius
-      // (1 = photo edge). Both start at 0 so a pushed or lagging dot never shows
-      // a hole. fade: 0 = solid, 1 = dissolves toward the outer edge.
+      // Rings, in multiples of the photo radius (1 = photo edge).
+      // fade: 0 = solid dots, 1 = dissolves to nothing toward the outer edge.
       bands: [
-        { from: 0, to: 1.22, color: '74, 134, 196', fade: 0 },        // dark disc, underneath
-        { from: 0, to: 1.09, color: '184, 217, 245', fade: 0 }        // light disc, on top
+        // A full disc (from 0), not a ring: when the dots get pushed or the photo tilts,
+        // more light dots show from behind the photo instead of a hole.
+        { from: 0, to: 1.09, color: '184, 217, 245', fade: 0 },       // light disc behind the photo
+        { from: 1.09, to: 1.22, color: '74, 134, 196', fade: 0.55 }   // darker outer ring, touching the first
       ],
       cell: 3,            // px between dots
-      dotScale: 1.1,      // dot size as a share of the cell (above 1 the dots overlap, so each band reads as one solid fill until pushed)
+      dotScale: 0.8,      // dot size as a share of the cell
       radius: 100,        // hover reach in px (at a 390px photo; scales with photo size)
       strength: 30,       // max hover push in px
       falloff: 3,         // 3 = cubic, tight around the cursor
@@ -79,27 +80,29 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const cell = o.cell, half = Math.ceil(outerR / cell) + 1;
-      const hx = [], hy = [], band = [], al = [];
+      const hx = [], hy = [], band = [];
       for (let gy = -half; gy < half; gy++) {
         for (let gx = -half; gx < half; gx++) {
           const x = (gx + 0.5) * cell, y = (gy + 0.5) * cell;
           const r = Math.hypot(x, y);
           for (let b = 0; b < o.bands.length; b++) {
             const bd = o.bands[b], r0 = bd.from * R, r1 = bd.to * R;
-            if (r < r0 - cell || r >= r1 + cell) continue;
-            const inEdge = r0 === 0 ? 9 : (r - r0) / cell + 0.5;
-            const outEdge = (r1 - r) / cell + 0.5;
-            const edge = Math.min(inEdge, outEdge);                       // soft edge, about one cell wide
+            if (r < r0 - (b ? 0 : cell) || r >= r1 + (b === o.bands.length - 1 ? cell : 0)) continue;
+            const prev = o.bands[b - 1], next = o.bands[b + 1];
+            const inEdge = prev && prev.to === bd.from ? 9 : (r - r0) / cell + 0.5;   // hard edge where bands touch
+            const outEdge = next && next.from === bd.to ? 9 : (r1 - r) / cell + 0.5;
+            const edge = Math.min(inEdge, outEdge);                       // soft, dithered edges elsewhere
             const t = Math.min(1, Math.max(0, (r - r0) / (r1 - r0)));
             const ink = Math.min(1, Math.max(0, edge)) * (1 - bd.fade * t);
-            if (ink > 0.03) {                                             // edge dots fade out instead of dithering
-              hx.push(C + x - cell / 2); hy.push(C + y - cell / 2); band.push(b); al.push(ink);
+            if (ink > (BAYER[gy & 3][gx & 3] + 0.5) / 16) {
+              hx.push(C + x - cell / 2); hy.push(C + y - cell / 2); band.push(b);
             }
+            break;
           }
         }
       }
       const n = hx.length;
-      dots = { n, hx: Float32Array.from(hx), hy: Float32Array.from(hy), band: Uint8Array.from(band), a: Float32Array.from(al),
+      dots = { n, hx: Float32Array.from(hx), hy: Float32Array.from(hy), band: Uint8Array.from(band),
                dx: new Float32Array(n), dy: new Float32Array(n), size: cell * o.dotScale };
       draw();
     }
@@ -155,17 +158,12 @@
     }
 
     function draw() {
-      const { n, hx, hy, dx, dy, band, a, size } = dots;
+      const { n, hx, hy, dx, dy, band, size } = dots;
       ctx.clearRect(0, 0, S, S);
       for (let b = 0; b < o.bands.length; b++) {
         ctx.fillStyle = `rgb(${o.bands[b].color})`;
         const oy = lag[b + 1].p * K;                      // this band's scroll lag
-        for (let i = 0; i < n; i++) {
-          if (band[i] !== b) continue;
-          if (a[i] < 1) ctx.globalAlpha = a[i];
-          ctx.fillRect(hx[i] + dx[i], hy[i] + dy[i] + oy, size, size);
-          if (a[i] < 1) ctx.globalAlpha = 1;
-        }
+        for (let i = 0; i < n; i++) if (band[i] === b) ctx.fillRect(hx[i] + dx[i], hy[i] + dy[i] + oy, size, size);
       }
     }
 
