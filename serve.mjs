@@ -5,6 +5,8 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = 3000;
+// Local only by default. HOST=0.0.0.0 lets a phone on the same Wi-Fi reach it.
+const HOST = process.env.HOST || '127.0.0.1';
 
 const mimeTypes = {
   '.html': 'text/html',
@@ -111,6 +113,6 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, '127.0.0.1', () => {
+server.listen(PORT, HOST, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
