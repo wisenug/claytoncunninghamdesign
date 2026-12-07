@@ -38,7 +38,7 @@
       // (at a 390px photo). k / damp: spring stiffness and velocity kept per
       // frame (lower k = heavier; damp near 0.75 settles with only a few
       // percent overshoot, like iOS).
-      scroll: { gain: 0.007, max: 0.7, k: 0.05, damp: 0.74 },
+      scroll: { gain: 0.03, max: 4, k: 0.05, damp: 0.74 },
       wave: { speed: 450, width: 44, strength: 32, duration: 1000 },  // click ripple (fast enough to reach the rings from the photo center)
       holdDelay: 300,     // ms before a press counts as a hold
       holdEvery: 420,     // ms between ripples while holding

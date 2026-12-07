@@ -174,6 +174,8 @@
     }
 
     .service-row {
+      position: relative;   /* above the logo field, which reaches up behind it */
+      z-index: 1;
       display: grid;
       grid-template-columns: 24rem 1fr;
       gap: 0 var(--space-10);
@@ -290,8 +292,11 @@
     .logo-field {
       position: relative;
       z-index: 0;
-      height: clamp(38rem, 38vw, 48rem);
-      margin-top: -10rem;   /* the top of the field sits behind the card */
+      /* The field runs 24rem taller than its visible base and reaches up behind
+         the card and the services list. Its logos fade out toward the top (see
+         js/about.js), so the extra height reads as a gradient, not an edge. */
+      height: calc(clamp(38rem, 38vw, 48rem) + 24rem);
+      margin-top: -34rem;   /* the top of the field sits behind the card and above it */
       /* Runs past the page margins so the logos bleed off both screen edges */
       margin-left: calc(-1 * var(--page-margin));
       margin-right: calc(-1 * var(--page-margin));
@@ -570,7 +575,7 @@
 
   <script src="js/site.js?v=de369b8ff7"></script>
   <script src="js/about.js?v=993b3e77a6"></script>
-  <script src="js/ring-dots.js?v=d47b4bc02f"></script>
+  <script src="js/ring-dots.js?v=59e2242694"></script>
   <!-- Cloudflare Web Analytics -->
   <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "965f2ad8267d4463890153ababb0dd33"}'></script>
   <!-- End Cloudflare Web Analytics -->
