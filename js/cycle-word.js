@@ -2,7 +2,7 @@
 
 // Headline word cycle
 (function () {
-  var words = ['design systems 🤙', 'illustrations 🌭', 'icon libraries ☮️', 'motion 🏄🏻‍♂️'];
+  var words = ['illustrations 🌭', 'design systems 🤙', 'icon libraries ☮️', 'motion 🏄🏻‍♂️'];
   var idx = 0;
   // Emoji stay upright: inside the italic serif word they get slanted
   // (Firefox fakes an oblique on them), so they carry a class that resets it.
