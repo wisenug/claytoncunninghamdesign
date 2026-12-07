@@ -8,7 +8,7 @@
 
    Scrolling gives the whole thing weight: the photo, the light disc and the
    outer ring each lag behind the page on their own spring (heavier toward
-   the outside), then settle back with a slight overshoot.
+   the outside), then ease back with a barely-there overshoot.
 
    The canvas is added as the first child of #photo-wrap, sits behind the
    photo, ignores pointer events (nearby links stay clickable) and never
@@ -35,11 +35,11 @@
       ease: 0.12,         // how fast dots chase their target
       // Scroll lag. gain: share of each scroll step the layer trails behind
       // the page. max: furthest it can trail, px (at a 390px photo).
-      // k / damp: spring stiffness and velocity kept per frame (lower k = heavier).
+      // k / damp: spring stiffness and velocity kept per frame (lower k = heavier; damp near 0.75 settles with only a few percent overshoot, like iOS).
       scroll: {
-        photo: { gain: 0.3,  max: 30, k: 0.05,  damp: 0.80 },
-        disc:  { gain: 0.5,  max: 52, k: 0.035, damp: 0.83 },
-        ring:  { gain: 0.75, max: 72, k: 0.025, damp: 0.85 }
+        photo: { gain: 0.12, max: 12, k: 0.06,  damp: 0.72 },
+        disc:  { gain: 0.2,  max: 22, k: 0.045, damp: 0.75 },
+        ring:  { gain: 0.3,  max: 32, k: 0.035, damp: 0.77 }
       },
       wave: { speed: 450, width: 44, strength: 32, duration: 1000 },  // click ripple (fast enough to reach the rings from the photo center)
       holdDelay: 300,     // ms before a press counts as a hold

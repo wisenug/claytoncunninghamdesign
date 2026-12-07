@@ -15,15 +15,15 @@
   ];
 
   var SPRING      = 0.045;  // pull back toward home
-  var DAMPING     = 0.82;   // velocity kept per frame (lower = less wobble)
+  var DAMPING     = 0.75;   // velocity kept per frame (lower = less wobble)
   var REPEL       = 125;    // cursor reach, px
   var NOTICE      = 2.2;    // logos start to swell this many REPELs away, before they get pushed
-  var SWELL       = 0.16;   // how much a logo grows as the cursor closes in
-  var SCROLL_LAG  = 0.55;   // share of a scroll step the smallest logos trail behind the page
-  var SCROLL_MAX  = 70;     // furthest a logo can trail, px
-  var PUSH        = 1.4;     // cursor strength
+  var SWELL       = 0.08;   // how much a logo grows as the cursor closes in
+  var SCROLL_LAG  = 0.22;   // share of a scroll step the smallest logos trail behind the page
+  var SCROLL_MAX  = 30;     // furthest a logo can trail, px
+  var PUSH        = 1.0;     // cursor strength
   var ROT_SPRING  = 0.08;
-  var ROT_DAMPING = 0.88;
+  var ROT_DAMPING = 0.80;
   var BLAST       = 150;    // click reach, px
   var BLAST_KICK  = 6; 
   var DRIFT       = 2.4;    // idle wobble, px either way
@@ -265,7 +265,7 @@
       logos.forEach(function (l) {
         var weight = SCROLL_LAG * (1.15 - Math.min(l.r, 60) / 60 * 0.7);   // small logos lag most
         l.y = Math.max(-SCROLL_MAX, Math.min(SCROLL_MAX, l.y + d * weight));
-        l.vr += d * 0.012 * l.dir;
+        l.vr += d * 0.005 * l.dir;
       });
       start();
     } else if (pointer.active) start();
