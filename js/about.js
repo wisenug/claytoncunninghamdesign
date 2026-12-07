@@ -15,12 +15,11 @@
   ];
 
   var SPRING      = 0.045;  // pull back toward home
-  var DAMPING     = 0.75;   // velocity kept per frame (lower = less wobble)
   var REPEL       = 125;    // cursor reach, px
   var NOTICE      = 2.2;    // logos start to swell this many REPELs away, before they get pushed
   var SWELL       = 0.08;   // how much a logo grows as the cursor closes in
-  var SCROLL_LAG  = 0.22;   // share of a scroll step the smallest logos trail behind the page
-  var SCROLL_MAX  = 30;     // furthest a logo can trail, px
+  var SCROLL_LAG  = 0.17;   // share of a scroll step the smallest logos trail behind the page (big ones trail less)
+  var SCROLL_VMAX = 6;      // top speed a scroll nudge can give a logo, px per frame
   var PUSH        = 1.0;     // cursor strength
   var ROT_SPRING  = 0.08;
   var ROT_DAMPING = 0.80;
@@ -146,6 +145,12 @@
     });
 
     logos.forEach(function (l) {
+      // Each logo gets its own spring: big ones are slower, stiffer-feeling
+      // small ones snappier, with a little random variation so no two match.
+      l.size = Math.min(1, Math.max(0, (l.r - 16) / 60));      // 0 = smallest, 1 = biggest
+      l.k = SPRING * (1.4 - 0.8 * l.size) * (0.8 + 0.4 * rand());
+      l.damp = Math.exp(-1.45 * Math.sqrt(l.k)) + (rand() - 0.5) * 0.03;
+      l.sg = SCROLL_LAG * (1.1 - 0.6 * l.size) * (0.6 + 0.8 * rand());
       l.el = makeLogo(Math.round(l.r * 2));
       // Fade out toward the top so the field rises out of the page
       var t = l.hy / h;
@@ -176,12 +181,12 @@
 
     var rect = field.getBoundingClientRect();
     var mx = pointer.x - rect.left, my = pointer.y - rect.top;
-    var damp = Math.pow(DAMPING, dt), rotDamp = Math.pow(ROT_DAMPING, dt);
+    var rotDamp = Math.pow(ROT_DAMPING, dt);
     var moving = false;
 
     for (var i = 0; i < logos.length; i++) {
       var l = logos[i];
-      var fx = -SPRING * l.x, fy = -SPRING * l.y;
+      var fx = -l.k * l.x, fy = -l.k * l.y;
 
       var swellTo = 1;
       if (pointer.active) {
@@ -199,6 +204,7 @@
         }
       }
 
+      var damp = Math.pow(l.damp, dt);
       l.vx = (l.vx + fx * dt) * damp;
       l.vy = (l.vy + fy * dt) * damp;
       l.x += l.vx * dt;
@@ -262,10 +268,13 @@
     var d = window.scrollY - lastScrollY;
     lastScrollY = window.scrollY;
     if (d && visible && !CCD.motionPaused) {
+      // A nudge in speed, not position: each logo's own spring decides how
+      // quickly it gets going and how long it takes to come home, so they
+      // peel away from each other instead of moving as one.
       logos.forEach(function (l) {
-        var weight = SCROLL_LAG * (1.15 - Math.min(l.r, 60) / 60 * 0.7);   // small logos lag most
-        l.y = Math.max(-SCROLL_MAX, Math.min(SCROLL_MAX, l.y + d * weight));
-        l.vr += d * 0.005 * l.dir;
+        var nudge = d * l.sg * Math.sqrt(l.k) / 0.55;
+        l.vy = Math.max(-SCROLL_VMAX, Math.min(SCROLL_VMAX, l.vy + nudge));
+        l.vr += d * 0.005 * l.dir * (1 - l.size * 0.5);
       });
       start();
     } else if (pointer.active) start();

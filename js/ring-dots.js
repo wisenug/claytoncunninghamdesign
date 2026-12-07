@@ -6,9 +6,10 @@
    pushes the dots, including while scrolling past. Press and hold sends
    ripples out until release. With reduced motion the rings are static.
 
-   Scrolling gives the whole thing weight: the photo, the light disc and the
-   outer ring each lag behind the page on their own spring (heavier toward
-   the outside), then ease back with a barely-there overshoot.
+   Scrolling gives the whole thing weight: the photo and both rings trail the
+   page together on one shared spring, so they read as a single object that
+   drifts a little against the text beside it, then eases back with a
+   barely-there overshoot.
 
    The canvas is added as the first child of #photo-wrap, sits behind the
    photo, ignores pointer events (nearby links stay clickable) and never
@@ -33,14 +34,12 @@
       strength: 30,       // max hover push in px
       falloff: 3,         // 3 = cubic, tight around the cursor
       ease: 0.12,         // how fast dots chase their target
-      // Scroll lag. gain: share of each scroll step the layer trails behind
-      // the page. max: furthest it can trail, px (at a 390px photo).
-      // k / damp: spring stiffness and velocity kept per frame (lower k = heavier; damp near 0.75 settles with only a few percent overshoot, like iOS).
-      scroll: {
-        photo: { gain: 0.12, max: 12, k: 0.06,  damp: 0.72 },
-        disc:  { gain: 0.2,  max: 22, k: 0.045, damp: 0.75 },
-        ring:  { gain: 0.3,  max: 32, k: 0.035, damp: 0.77 }
-      },
+      // Scroll lag, shared by the photo and both rings. gain: share of each
+      // scroll step it trails behind the page. max: furthest it can trail, px
+      // (at a 390px photo). k / damp: spring stiffness and velocity kept per
+      // frame (lower k = heavier; damp near 0.75 settles with only a few
+      // percent overshoot, like iOS).
+      scroll: { gain: 0.14, max: 14, k: 0.05, damp: 0.74 },
       wave: { speed: 450, width: 44, strength: 32, duration: 1000 },  // click ripple (fast enough to reach the rings from the photo center)
       holdDelay: 300,     // ms before a press counts as a hold
       holdEvery: 420,     // ms between ripples while holding
@@ -57,9 +56,10 @@
 
     let S = 0, C = 0, K = 1, outerR = 0, raf = 0, dots = null, waves = [], dead = false;
 
-    // Scroll lag springs: [0] photo, [1] light disc (band 0), [2] outer ring (band 1)
+    // Scroll lag springs: [0] photo, [1] light disc (band 0), [2] outer ring (band 1).
+    // All three get identical settings and identical nudges, so they stay locked together.
     const photoEl = wrap.querySelector('.about-photo-inner');
-    const lag = [o.scroll.photo, o.scroll.disc, o.scroll.ring].map(c => ({ ...c, p: 0, v: 0 }));
+    const lag = [0, 1, 2].map(() => ({ ...o.scroll, p: 0, v: 0 }));
     let lastNow = 0, lastScrollY = window.scrollY;
 
     // --- Build the dots -------------------------------------------------------
