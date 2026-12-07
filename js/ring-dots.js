@@ -6,6 +6,10 @@
    pushes the dots, including while scrolling past. Press and hold sends
    ripples out until release. With reduced motion the rings are static.
 
+   Scrolling gives the whole thing weight: the photo, the light disc and the
+   outer ring each lag behind the page on their own spring (heavier toward
+   the outside), then settle back with a slight overshoot.
+
    The canvas is added as the first child of #photo-wrap, sits behind the
    photo, ignores pointer events (nearby links stay clickable) and never
    affects layout. */
@@ -29,6 +33,14 @@
       strength: 30,       // max hover push in px
       falloff: 3,         // 3 = cubic, tight around the cursor
       ease: 0.12,         // how fast dots chase their target
+      // Scroll lag. gain: share of each scroll step the layer trails behind
+      // the page. max: furthest it can trail, px (at a 390px photo).
+      // k / damp: spring stiffness and velocity kept per frame (lower k = heavier).
+      scroll: {
+        photo: { gain: 0.3,  max: 30, k: 0.05,  damp: 0.80 },
+        disc:  { gain: 0.5,  max: 52, k: 0.035, damp: 0.83 },
+        ring:  { gain: 0.75, max: 72, k: 0.025, damp: 0.85 }
+      },
       wave: { speed: 450, width: 44, strength: 32, duration: 1000 },  // click ripple (fast enough to reach the rings from the photo center)
       holdDelay: 300,     // ms before a press counts as a hold
       holdEvery: 420,     // ms between ripples while holding
@@ -44,6 +56,11 @@
     const mouse = { x: 0, y: 0, on: false };
 
     let S = 0, C = 0, K = 1, outerR = 0, raf = 0, dots = null, waves = [], dead = false;
+
+    // Scroll lag springs: [0] photo, [1] light disc (band 0), [2] outer ring (band 1)
+    const photoEl = wrap.querySelector('.about-photo-inner');
+    const lag = [o.scroll.photo, o.scroll.disc, o.scroll.ring].map(c => ({ ...c, p: 0, v: 0 }));
+    let lastNow = 0, lastScrollY = window.scrollY;
 
     // --- Build the dots -------------------------------------------------------
     function build() {
@@ -93,7 +110,16 @@
     // --- Animate: hover push + click ripple, eased ----------------------------
     function frame(now) {
       raf = 0;
-      if (!dots) return;
+      const dt = lastNow ? Math.min((now - lastNow) / 16.667, 2.5) : 1;
+      lastNow = now;
+      let lagging = false;
+      for (const l of lag) {
+        l.v = (l.v - l.k * l.p * dt) * Math.pow(l.damp, dt);
+        l.p += l.v * dt;
+        if (Math.abs(l.p) < 0.02 && Math.abs(l.v) < 0.02) l.p = l.v = 0; else lagging = true;
+      }
+      if (photoEl) photoEl.style.transform = lag[0].p ? `translate3d(0, ${(lag[0].p * K).toFixed(2)}px, 0)` : '';
+      if (!dots) { if (lagging) wake(); else lastNow = 0; return; }
       const { n, hx, hy, dx, dy } = dots;
       const R = o.radius * K, push = o.strength * K, w = o.wave;
       waves = waves.filter(v => now - v.start < w.duration);
@@ -127,7 +153,8 @@
         if (dx[i] !== 0 || dy[i] !== 0) moving = true;
       }
       draw();
-      if (mouse.on || waves.length || moving) wake();     // sleeps when idle
+      if (mouse.on || waves.length || moving || lagging) wake();     // sleeps when idle
+      else lastNow = 0;
     }
 
     function draw() {
@@ -135,7 +162,8 @@
       ctx.clearRect(0, 0, S, S);
       for (let b = 0; b < o.bands.length; b++) {
         ctx.fillStyle = `rgb(${o.bands[b].color})`;
-        for (let i = 0; i < n; i++) if (band[i] === b) ctx.fillRect(hx[i] + dx[i], hy[i] + dy[i], size, size);
+        const oy = lag[b + 1].p * K;                      // this band's scroll lag
+        for (let i = 0; i < n; i++) if (band[i] === b) ctx.fillRect(hx[i] + dx[i], hy[i] + dy[i] + oy, size, size);
       }
     }
 
@@ -197,7 +225,16 @@
       touchTimer = setTimeout(() => { if (mouse.on) { mouse.on = false; wake(); } }, 350);
     };
 
+    const onScroll = () => {
+      const y = window.scrollY, d = y - lastScrollY;
+      lastScrollY = y;
+      if (!d || CCD.motionPaused) return;
+      for (const l of lag) l.p = Math.max(-l.max, Math.min(l.max, l.p + d * l.gain));
+      wake();
+    };
+
     if (!reduceMotion) {                                   // reduced motion: static rings
+      window.addEventListener('scroll', onScroll, { passive: true });
       window.addEventListener('touchstart', onTouch, { passive: true });
       window.addEventListener('touchmove', onTouch, { passive: true });
       window.addEventListener('touchend', onTouchEnd, { passive: true });
@@ -220,6 +257,7 @@
       ro.disconnect();
       clearTimeout(touchTimer);
       stopHold();
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('touchstart', onTouch);
       window.removeEventListener('touchmove', onTouch);
