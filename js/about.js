@@ -15,14 +15,11 @@
   ];
 
   var SPRING      = 0.045;  // pull back toward home
-  var REPEL       = 125;    // cursor reach, px
-  var NOTICE      = 2.2;    // logos start to swell this many REPELs away, before they get pushed
-  var SWELL       = 0.08;   // how much a logo grows as the cursor closes in
-  var SCROLL_LAG  = 0.17;   // share of a scroll step the smallest logos trail behind the page (big ones trail less)
-  var SCROLL_VMAX = 6;      // top speed a scroll nudge can give a logo, px per frame
-  var PUSH        = 1.0;     // cursor strength
+  var DAMPING     = 0.82;   // velocity kept per frame (lower = less wobble)
+  var REPEL       = 95;     // cursor reach, px
+  var PUSH        = 1.4;     // cursor strength
   var ROT_SPRING  = 0.08;
-  var ROT_DAMPING = 0.80;
+  var ROT_DAMPING = 0.88;
   var BLAST       = 150;    // click reach, px
   var BLAST_KICK  = 6; 
   var DRIFT       = 2.4;    // idle wobble, px either way
@@ -76,7 +73,7 @@
   function place(l) {
     l.el.style.transform =
       'translate3d(' + (l.hx + l.x + l.ax - l.r * BOX).toFixed(2) + 'px,' + (l.hy + l.y + l.ay - l.r * BOX).toFixed(2) + 'px,0)' +
-      ' rotate(' + (l.rot + l.ar).toFixed(2) + 'deg) scale(' + l.s.toFixed(3) + ')';
+      ' rotate(' + (l.rot + l.ar).toFixed(2) + 'deg)';
   }
 
   function build() {
@@ -124,7 +121,6 @@
         el: null, r: r, hx: best.x, hy: best.y,
         x: 0, y: 0, vx: 0, vy: 0, rot: 0, vr: 0,
         ax: 0, ay: 0, ar: 0,                      // idle wobble offsets
-        s: 1,                                     // swell as the cursor nears
         p1: rand() * 6.283, p2: rand() * 6.283, p3: rand() * 6.283,
         speed: 0.8 + rand() * 0.6,
         dir: rand() < 0.5 ? -1 : 1
@@ -145,12 +141,6 @@
     });
 
     logos.forEach(function (l) {
-      // Each logo gets its own spring: big ones are slower, stiffer-feeling
-      // small ones snappier, with a little random variation so no two match.
-      l.size = Math.min(1, Math.max(0, (l.r - 16) / 60));      // 0 = smallest, 1 = biggest
-      l.k = SPRING * (1.4 - 0.8 * l.size) * (0.8 + 0.4 * rand());
-      l.damp = Math.exp(-1.45 * Math.sqrt(l.k)) + (rand() - 0.5) * 0.03;
-      l.sg = SCROLL_LAG * (1.1 - 0.6 * l.size) * (0.6 + 0.8 * rand());
       l.el = makeLogo(Math.round(l.r * 2));
       // Fade out toward the top so the field rises out of the page
       var t = l.hy / h;
@@ -181,19 +171,16 @@
 
     var rect = field.getBoundingClientRect();
     var mx = pointer.x - rect.left, my = pointer.y - rect.top;
-    var rotDamp = Math.pow(ROT_DAMPING, dt);
+    var damp = Math.pow(DAMPING, dt), rotDamp = Math.pow(ROT_DAMPING, dt);
     var moving = false;
 
     for (var i = 0; i < logos.length; i++) {
       var l = logos[i];
-      var fx = -l.k * l.x, fy = -l.k * l.y;
+      var fx = -SPRING * l.x, fy = -SPRING * l.y;
 
-      var swellTo = 1;
       if (pointer.active) {
         var dx = l.hx + l.x - mx, dy = l.hy + l.y - my;
         var d = Math.sqrt(dx * dx + dy * dy) || 0.01;
-        var notice = (REPEL + l.r) * NOTICE;
-        if (d < notice) { var q = 1 - d / notice; swellTo = 1 + SWELL * q * q; }
         var reach = REPEL + l.r;
         if (d < reach) {
           var f = 1 - d / reach;
@@ -204,7 +191,6 @@
         }
       }
 
-      var damp = Math.pow(l.damp, dt);
       l.vx = (l.vx + fx * dt) * damp;
       l.vy = (l.vy + fy * dt) * damp;
       l.x += l.vx * dt;
@@ -217,7 +203,6 @@
       var minY = l.r - l.hy, maxY = fieldH - l.r - l.hy;
       if (l.x < minX) { l.x = minX; l.vx *= -0.3; } else if (l.x > maxX) { l.x = maxX; l.vx *= -0.3; }
       if (l.y < minY) { l.y = minY; l.vy *= -0.3; } else if (l.y > maxY) { l.y = maxY; l.vy *= -0.3; }
-      l.s += (swellTo - l.s) * Math.min(1, 0.12 * dt);
       l.vr = (l.vr - ROT_SPRING * l.rot * dt) * rotDamp;
       l.rot += l.vr * dt;
 
@@ -228,7 +213,7 @@
       l.ar = DRIFT_ROT * Math.sin(t * 1.5 + l.p3);
       place(l);
 
-      if (Math.abs(l.vx) > 0.02 || Math.abs(l.vy) > 0.02 || Math.abs(l.vr) > 0.02 || Math.abs(swellTo - l.s) > 0.002) moving = true;
+      if (Math.abs(l.vx) > 0.02 || Math.abs(l.vy) > 0.02 || Math.abs(l.vr) > 0.02) moving = true;
     }
 
     // Keep going while there is something to see or something still settling
@@ -261,23 +246,8 @@
     start();
   });
 
-  // Scrolling gives the field weight: logos trail behind the page, small ones
-  // more than big ones, then spring back into place with a little spin.
-  var lastScrollY = window.scrollY;
   window.addEventListener('scroll', function () {
-    var d = window.scrollY - lastScrollY;
-    lastScrollY = window.scrollY;
-    if (d && visible && !CCD.motionPaused) {
-      // A nudge in speed, not position: each logo's own spring decides how
-      // quickly it gets going and how long it takes to come home, so they
-      // peel away from each other instead of moving as one.
-      logos.forEach(function (l) {
-        var nudge = d * l.sg * Math.sqrt(l.k) / 0.55;
-        l.vy = Math.max(-SCROLL_VMAX, Math.min(SCROLL_VMAX, l.vy + nudge));
-        l.vr += d * 0.005 * l.dir * (1 - l.size * 0.5);
-      });
-      start();
-    } else if (pointer.active) start();
+    if (pointer.active) start();
   }, { passive: true });
 
   // Click or tap a logo: it flips in place while its neighbors get a nudge
