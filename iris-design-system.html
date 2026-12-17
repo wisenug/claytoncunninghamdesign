@@ -26,7 +26,7 @@
   <title>Iris Design System • Clayton Cunningham Design</title>
   <meta name="description" content="Iris is Cox Automotive's consumer design system, running Autotrader, Kelley Blue Book, and OEM dealer sites on one multi-brand component platform.">
   <link rel="preload" href="fonts/dm-sans-04.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=ffe03614fd">
+  <link rel="stylesheet" href="styles.css?v=5526d1874b">
   <style>
     :root {
       --color-bg: #F5F5F5;
@@ -517,13 +517,13 @@
 
       <!-- The Problem -->
       <div class="text-section">
-        <h2 class="section-heading">The Problem</h2>
+        <h2 class="section-heading" data-mask-reveal>The Problem</h2>
         <p class="body-text">Cox Automotive's consumer products had no shared design language. Autotrader and KBB each had their own separate design systems, and all of our OEM dealer websites each built the same components differently, with no common source of truth between design and engineering.</p>
       </div>
 
       <!-- Challenges -->
       <div class="text-section text-section--tight">
-        <h2 class="section-heading">Challenges</h2>
+        <h2 class="section-heading" data-mask-reveal>Challenges</h2>
       </div>
 
       <div class="challenges">
@@ -547,7 +547,7 @@
 
     <!-- System architecture -->
     <div class="text-section text-section--tight">
-      <h2 class="section-heading">Foundations</h2>
+      <h2 class="section-heading" data-mask-reveal>Foundations</h2>
     </div>
 
     <div class="full-image no-frame">
@@ -581,7 +581,7 @@
 
     <!-- Components -->
     <div class="text-section">
-      <h2 class="section-heading">Components</h2>
+      <h2 class="section-heading" data-mask-reveal>Components</h2>
       <p class="body-text">After a solid set of foundations was in place, my team began building our core set of components necessary for any UI: Buttons, inputs, cards, links, etc., along with documentation for the product designers, and component specs for the engineering teams.</p>
       <p class="body-text">I worked alongside the engineers to get these components from Figma into code so they could be used as real tangible building blocks for Iris.</p>
     </div>
@@ -596,7 +596,7 @@
     <!-- Guidelines — inverted color band, user-scrollable carousel -->
     <div class="guidelines-bg">
       <div class="text-section">
-        <h2 class="section-heading">Guidelines</h2>
+        <h2 class="section-heading" data-mask-reveal>Guidelines</h2>
         <p class="body-text">Documentation was created for each component as a part of the overall design process. Usage, variants, anatomy, sizing, do's and don'ts, tokenized properties, and accessibility notes were created for product designers. Detailed specs with styling, interaction, motion, and accessibility guidelines for engineering.</p>
       </div>
 
@@ -622,7 +622,7 @@
 
     <!-- Tokens -->
     <div class="text-section">
-      <h2 class="section-heading">Tokens</h2>
+      <h2 class="section-heading" data-mask-reveal>Tokens</h2>
       <p class="body-text">A token system was established, following a semantic rather than literal framework. Tokens were created for all aspects of component design decisions: color, space, padding/margin, motion, and typography. A token named for a color locks the system to one brand. A token named for its job lets multiple brands share one component, and still retain their unique brand traits. This is where the real magic with Iris shows.</p>
     </div>
 
@@ -650,7 +650,7 @@
     </div>
 
     <div class="full-image">
-      <div id="lottie-brand-modes" class="lottie-block" data-lottie="animations/iris-brand-modes.json" role="img" aria-label="Animated scroll through the same vehicle listing card themed for Autotrader, Kelley Blue Book, Mercedes-Benz, Ford, Honda, Chevrolet, and Volkswagen" style="aspect-ratio: 2000/1325;"></div>
+      <div id="lottie-brand-modes" class="lottie-block" data-lottie="animations/iris-brand-modes.json" data-lottie-speed="0.6" role="img" aria-label="Animated scroll through the same vehicle listing card themed for Autotrader, Kelley Blue Book, Mercedes-Benz, Ford, Honda, Chevrolet, and Volkswagen" style="aspect-ratio: 2000/1325;"></div>
       <p class="img-caption">Autotrader, Kelley Blue Book, and 12 OEM brands, from Mercedes-Benz and Ford to Honda, Chevrolet, and Volkswagen, each themed to the component design decisions that brand tier uses.</p>
     </div>
 
@@ -660,14 +660,14 @@
 
     <!-- Governance -->
     <div class="text-section">
-      <h2 class="section-heading">Governance</h2>
+      <h2 class="section-heading" data-mask-reveal>Governance</h2>
       <p class="body-text">I joined the Iris governance team, helping define how changes get reviewed as more components, and additional themes come online. Every change now moves from proposal to production on a defined path, with design and engineering bought in.</p>
       <p class="body-text">I also run a bi-weekly Iris open office hours meeting to assist product designers requesting new components, or extended functionality, or need guidance or answer questions about the design system.</p>
     </div>
 
     <!-- Results -->
     <div class="text-section">
-      <h2 class="section-heading">Results</h2>
+      <h2 class="section-heading" data-mask-reveal>Results</h2>
       <ul class="iris-stats">
         <li><span class="iris-stat__num">40</span><span class="iris-stat__label">product teams</span></li>
         <li><span class="iris-stat__num">54</span><span class="iris-stat__label">core components</span></li>
@@ -678,7 +678,7 @@
 
     <!-- Evolution -->
     <div class="text-section">
-      <h2 class="section-heading">Evolution</h2>
+      <h2 class="section-heading" data-mask-reveal>Evolution</h2>
       <p class="body-text">Iris isn't a one-time build. It was the culmination of a multi-year effort. It's an ongoing, living system that is constantly adapting to the business's needs.</p>
     </div>
 
@@ -694,13 +694,13 @@
   </main>
 
   <footer>
-    <p class="footer-copy">&copy; <span id="footer-year"></span> Clayton Cunningham Design.</p>
+    <p class="footer-copy">&copy; <span id="footer-year"></span> Clayton Cunningham Design</p>
   </footer>
 
   <script src="js/iris-component-showcase.js?v=cb322fd918"></script>
   <script src="js/iris-component-showcase-mobile.js?v=342821e3b6"></script>
   <script src="js/iris-guidelines-scroll.js?v=cd8cdabb9e"></script>
-  <script src="js/site.js?v=de369b8ff7"></script>
+  <script src="js/site.js?v=9e092e5a47"></script>
   <!-- Cloudflare Web Analytics -->
   <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "965f2ad8267d4463890153ababb0dd33"}'></script>
   <!-- End Cloudflare Web Analytics -->
