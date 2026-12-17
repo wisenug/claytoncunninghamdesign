@@ -144,10 +144,16 @@ window.addEventListener('pagereveal', function (e) {
   var heads = document.querySelectorAll('[data-mask-reveal]');
   if (!heads.length || CCD.prefersReducedMotion) return;
 
+  // A heading whose only child is a link keeps the link and splits its text.
+  function textHost(h) {
+    return h.children.length === 1 && h.firstElementChild.tagName === 'A' ? h.firstElementChild : h;
+  }
+
   // Wrap each word, group the words by rendered line, then rebuild the heading
   // as one mask per line.
   function split(h) {
     var text = h.dataset.maskText;
+    h = textHost(h);
     h.textContent = '';
     var spans = text.split(/\s+/).map(function (w, i) {
       if (i) h.appendChild(document.createTextNode(' '));
@@ -192,7 +198,7 @@ window.addEventListener('pagereveal', function (e) {
     var widths = new Map();
     heads.forEach(function (h) {
       h.dataset.maskText = h.textContent.trim();
-      h.setAttribute('aria-label', h.dataset.maskText);
+      textHost(h).setAttribute('aria-label', h.dataset.maskText);
       split(h);
       widths.set(h, h.clientWidth);
       observer.observe(h);

@@ -27,7 +27,7 @@
   <meta name="description" content="How to reverse-engineer an icon grid, when to trust keyshapes over pixels, and why optical balance beats mathematical alignment.">
   <title>Icon Grids and Optical Corrections • Clayton Cunningham Design</title>
   <link rel="preload" href="fonts/dm-sans-04.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=91af7880ce">
+  <link rel="stylesheet" href="styles.css?v=5526d1874b">
   <style>
     :root {
       --color-bg: #FF8806;
@@ -126,12 +126,12 @@
     </div>
 
     <div class="text-section">
-      <h2 class="section-heading">Reverse-engineer a grid from a quality icon set</h2>
+      <h2 class="section-heading" data-mask-reveal>Reverse-engineer a grid from a quality icon set</h2>
       <p class="body-text">For Autotrader's functional icons, I started from <a href="https://heroicons.com/" target="_blank" rel="noopener noreferrer">Heroicons</a>. The set already had a strong mix of legibility and visual distinction, and covered core UI needs like chevrons, a settings gear, and a modal-close X. But extending a set by 40+ icons without a grid produces drift. So I reverse-engineered one from the existing style: measure the stroke logic, the corner radii, the angles, and the silhouettes of the icons that feel right, and formalize what they have in common. The grid was always there; someone just hadn't written it down yet.</p>
     </div>
 
     <div class="text-section">
-      <h2 class="section-heading">The anatomy of a working grid</h2>
+      <h2 class="section-heading" data-mask-reveal>The anatomy of a working grid</h2>
       <p class="body-text">The Autotrader grid comes down to four rules. A 1px base grid keeps strokes crisp at product sizes. A 1.5px trim area at the edges stops icons from touching their bounding box, so tightly packed UI never feels crowded. Orthogonals sit at 90°, 45°, and 15, which is enough angles to draw anything, and few enough that diagonals across the set agree with each other. Keyshapes, the four most common overall silhouettes in the set, define how much area a square, circle, wide, or tall icon should occupy so they all read as the same size.</p>
     </div>
 
@@ -144,12 +144,12 @@
     </div>
 
     <div class="text-section">
-      <h2 class="section-heading">Keyshapes are why circles get bigger</h2>
+      <h2 class="section-heading" data-mask-reveal>Keyshapes are why circles get bigger</h2>
       <p class="body-text">A circle drawn to the same bounding box as a square looks smaller. It covers about 78% of the area. This is the whole reason keyshapes exist: the circle keyshape extends slightly past the square's edges so both shapes read as equal. The same correction logic applies everywhere: a triangle needs to sit lower than center to look centered, a heavy top-half needs a thinner stroke, and a diagonal stroke needs to be optically matched to a vertical one rather than mathematically equal. The grid gets you to 90%; your eyes do the last 10%, and the eyes win every argument.</p>
     </div>
 
     <div class="text-section">
-      <h2 class="section-heading">Consistent weight is the real unifier</h2>
+      <h2 class="section-heading" data-mask-reveal>Consistent weight is the real unifier</h2>
       <p class="body-text">On the Kelley Blue Book set, the brief was clarity at every size across web, app, and editorial. What holds a set like that together isn't the shapes. It's consistent visual weight: the ratio of ink to empty space staying steady from the simplest icon to the busiest one. When an icon starts feeling heavier than its neighbors, the fix is almost never "make it smaller." It's removing interior detail until the weight matches.</p>
     </div>
 
@@ -158,7 +158,7 @@
     </div>
 
     <div class="text-section">
-      <h2 class="section-heading">Spot icons are a different instrument</h2>
+      <h2 class="section-heading" data-mask-reveal>Spot icons are a different instrument</h2>
       <p class="body-text">Functional icons and spot icons share a family resemblance but follow different rules. Functional icons live within the UI and are often used on actual components in the design system, at a smaller size (16-32px). Autotrader's spot tier uses a duotone style of orange fills with gray strokes, rounded terminals, and generous negative space, because spot icons live larger, carry more personality, and can afford detail that would turn to mud at 16px. Define the two tiers separately and document where each is allowed to appear; most icon-system drift starts with a spot icon getting shrunk into a toolbar.</p>
     </div>
 
@@ -171,7 +171,7 @@
     <p class="footer-copy">&copy; <span id="footer-year"></span> Clayton Cunningham Design.</p>
   </footer>
 
-  <script src="js/site.js?v=356538ed68"></script>
+  <script src="js/site.js?v=9e092e5a47"></script>
   <!-- Cloudflare Web Analytics -->
   <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "965f2ad8267d4463890153ababb0dd33"}'></script>
   <!-- End Cloudflare Web Analytics -->
