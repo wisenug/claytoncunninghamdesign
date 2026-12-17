@@ -930,19 +930,28 @@ footer {
   .fade-up { animation: none; }
 }
 
-/* ── Scroll reveal, typography only ──
-   Hidden state only applies when motion is allowed and scripting is on, so
-   reduced-motion users and no-JS visitors get the text right away. Focus inside a block that hasn't revealed yet
-   also shows it, otherwise the focused link would be invisible. */
-@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-  :is(.text-section, .intro-text, .assumption, .pain-points, .image-note, .update-notice):not(.is-visible, :focus-within) {
-    opacity: 0;
-    transform: translateY(32px);
-  }
+/* ── Headline mask reveal ──
+   Opt in with data-mask-reveal on a heading. site.js wraps each line in a
+   clipping mask and slides it up when the heading scrolls into view. The
+   hidden state only exists once site.js has split the words, so no-JS and
+   reduced-motion visitors just see the heading. */
+.mr-mask {
+  display: block;
+  overflow: hidden;
+  /* room for ascenders, descenders and tight tracking so the mask doesn't clip glyphs */
+  padding: 0.12em 0 0.16em;
+  margin: -0.12em 0 -0.16em;
+}
 
-  :is(.text-section, .intro-text, .assumption, .pain-points, .image-note, .update-notice) {
-    transition: opacity var(--duration-slow) ease, transform var(--duration-slow) ease;
-  }
+.mr-word {
+  display: inline-block;
+  transform: translateY(115%);
+  transition: transform 1.4s var(--ease-out);
+  transition-delay: calc(var(--i) * 140ms);
+}
+
+.is-revealed .mr-word {
+  transform: translateY(0);
 }
 
 /* ============================================================

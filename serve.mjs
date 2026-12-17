@@ -46,7 +46,7 @@ const server = http.createServer((req, res) => {
   // Directory URLs serve their index.html, matching GitHub Pages (/, /reba/, /dino/)
   if (urlPath.endsWith('/')) urlPath += 'index.html';
 
-  const filePath = path.normalize(path.join(__dirname, urlPath));
+  let filePath = path.normalize(path.join(__dirname, urlPath));
   const insideRoot = filePath.startsWith(__dirname + path.sep) || filePath === __dirname;
   const hasDotSegment = path.relative(__dirname, filePath).split(path.sep)
     .some(s => s.startsWith('.') && s !== '.well-known');
@@ -55,6 +55,8 @@ const server = http.createServer((req, res) => {
     res.end('403 Forbidden');
     return;
   }
+  // Clean URLs (/iris-design-system), matching GitHub Pages
+  if (!path.extname(filePath) && fs.existsSync(filePath + '.html')) filePath += '.html';
   const ext = path.extname(filePath).toLowerCase();
   const contentType = mimeTypes[ext];
   if (!contentType) {
@@ -69,6 +71,24 @@ const server = http.createServer((req, res) => {
       res.end('404 Not Found');
       return;
     }
+    // Local dev only: drop upgrade-insecure-requests from the CSP meta tag.
+    // Some browsers (Firefox) then try https://localhost for the CSS and JS,
+    // which this server doesn't speak, so the page comes up blank. Production
+    // keeps the directive; this only changes what is served here.
+    if (ext === '.html') {
+      fs.readFile(filePath, 'utf8', (readErr, html) => {
+        if (readErr) {
+          res.writeHead(500, { 'Content-Type': 'text/plain' });
+          res.end('500 Read error');
+          return;
+        }
+        const body = Buffer.from(html.replace(/;\s*upgrade-insecure-requests/g, ''), 'utf8');
+        res.writeHead(200, { 'Content-Type': 'text/html', 'Content-Length': body.length });
+        res.end(body);
+      });
+      return;
+    }
+
     // Byte-range support: Safari refuses to play <video> without it, and it
     // lets any browser seek. Falls back to a normal 200 for non-range requests.
     const total = stat.size;

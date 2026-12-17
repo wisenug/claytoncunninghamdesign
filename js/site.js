@@ -46,6 +46,7 @@ CCD.loadLottie = function (el, path, opts) {
         ? { preserveAspectRatio: 'xMidYMid slice', progressiveLoad: true }
         : undefined
     });
+    if (opts.speed) anim.setSpeed(opts.speed);
     CCD.lotties.push(anim);
     return anim;
   });
@@ -57,6 +58,7 @@ CCD.loadLottie = function (el, path, opts) {
 // initialize immediately).
 // Optional data-lottie-delay="600" (ms) offsets when a specific instance
 // starts, so animations that land in view together don't play in lockstep.
+// Optional data-lottie-speed="0.6" plays it at that fraction of its authored speed.
 (function () {
   var els = document.querySelectorAll('[data-lottie]');
   if (!els.length) return;
@@ -67,7 +69,8 @@ CCD.loadLottie = function (el, path, opts) {
       observer.unobserve(el);
       var start = function () {
         CCD.loadLottie(el, el.getAttribute('data-lottie'), {
-          slice: el.hasAttribute('data-lottie-slice')
+          slice: el.hasAttribute('data-lottie-slice'),
+          speed: parseFloat(el.getAttribute('data-lottie-speed')) || 0
         }).catch(function () { /* player failed to load: leave the block empty */ });
       };
       var delay = parseInt(el.getAttribute('data-lottie-delay'), 10) || 0;
@@ -133,19 +136,80 @@ window.addEventListener('pagereveal', function (e) {
   }
 });
 
-// Scroll reveal
+// Headline mask reveal: <h2 data-mask-reveal>. The heading is split into the
+// lines it actually wraps to; each line sits in a clipping mask and slides up
+// once the heading scrolls into view (styles.css, "Headline mask reveal").
+// Skipped under reduced motion.
 (function () {
-  var els = document.querySelectorAll('.text-section, .intro-text, .assumption, .pain-points, .image-note, .update-notice');
-  if (!els.length) return;
+  var heads = document.querySelectorAll('[data-mask-reveal]');
+  if (!heads.length || CCD.prefersReducedMotion) return;
+
+  // Wrap each word, group the words by rendered line, then rebuild the heading
+  // as one mask per line.
+  function split(h) {
+    var text = h.dataset.maskText;
+    h.textContent = '';
+    var spans = text.split(/\s+/).map(function (w, i) {
+      if (i) h.appendChild(document.createTextNode(' '));
+      var span = document.createElement('span');
+      span.textContent = w;
+      h.appendChild(span);
+      return span;
+    });
+    var lines = [], lastTop = null;
+    spans.forEach(function (span) {
+      if (lastTop === null || Math.abs(span.offsetTop - lastTop) > 2) {
+        lines.push([]);
+        lastTop = span.offsetTop;
+      }
+      lines[lines.length - 1].push(span.textContent);
+    });
+    h.textContent = '';
+    lines.forEach(function (words, i) {
+      var mask = document.createElement('span');
+      mask.className = 'mr-mask';
+      mask.setAttribute('aria-hidden', 'true');
+      var line = document.createElement('span');
+      line.className = 'mr-word';
+      line.style.setProperty('--i', i);
+      line.textContent = words.join(' ');
+      mask.appendChild(line);
+      h.appendChild(mask);
+    });
+  }
+
   var observer = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {
       if (entry.isIntersecting) {
-        entry.target.classList.add('is-visible');
+        entry.target.classList.add('is-revealed');
         observer.unobserve(entry.target);
       }
     });
-  }, { threshold: 0.08 });
-  els.forEach(function (el) { observer.observe(el); });
+  }, { threshold: 0.6 });
+
+  var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  ready.then(function () {
+    var widths = new Map();
+    heads.forEach(function (h) {
+      h.dataset.maskText = h.textContent.trim();
+      h.setAttribute('aria-label', h.dataset.maskText);
+      split(h);
+      widths.set(h, h.clientWidth);
+      observer.observe(h);
+    });
+    // Line breaks change with the viewport, so re-split when the width does.
+    var timer = 0;
+    window.addEventListener('resize', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        heads.forEach(function (h) {
+          if (h.clientWidth === widths.get(h)) return;
+          widths.set(h, h.clientWidth);
+          split(h);
+        });
+      }, 150);
+    }, { passive: true });
+  });
 })();
 
 // On Next Project click: swap ink-bg from the page to the outgoing link
