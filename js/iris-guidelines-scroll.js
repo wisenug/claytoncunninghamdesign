@@ -10,7 +10,7 @@
     if (!item) return;
     var gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 0;
     var amount = item.getBoundingClientRect().width + gap;
-    track.scrollBy({ left: dir * amount, behavior: 'smooth' });
+    track.scrollBy({ left: dir * amount, behavior: CCD.prefersReducedMotion ? 'auto' : 'smooth' });
   }
 
   function updateButtons() {

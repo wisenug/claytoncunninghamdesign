@@ -30,6 +30,50 @@
   var root = document.getElementById("showcase-root-mobile");
   if (!root) return;
 
+  // ── Motion gate ──────────────────────────────────────────────────────────
+  // Timers only count down while the showcase is on screen, rendered, the tab
+  // is visible and motion isn't paused. Under reduced motion none are started.
+
+  var STILL = CCD.prefersReducedMotion;
+  var timers = [], active = false, inView = false;
+
+  function arm(t) {
+    t.started = performance.now();
+    t.id = setTimeout(function() { timers.splice(timers.indexOf(t), 1); t.fn(); }, t.left);
+  }
+  function later(fn, ms) {
+    if (STILL) return;
+    var t = { fn: fn, left: ms };
+    timers.push(t);
+    if (active) arm(t);
+    return t;
+  }
+  function every(fn, ms) {
+    later(function() { fn(); every(fn, ms); }, ms);
+  }
+  function sync() {
+    var on = inView && root.offsetWidth > 0 && !document.hidden && !CCD.motionPaused;
+    root.classList.toggle("sc-idle", !on);
+    if (on === active) return;
+    active = on;
+    timers.forEach(function(t) {
+      if (on) return arm(t);
+      clearTimeout(t.id);
+      t.left = Math.max(0, t.left - (performance.now() - t.started));
+    });
+  }
+
+  if (!STILL) {
+    sync();
+    new IntersectionObserver(function(entries) {
+      inView = entries[entries.length - 1].isIntersecting;
+      sync();
+    }).observe(root);
+    document.addEventListener("visibilitychange", sync);
+    // site.js flags the pause button's state as a class on <html>
+    new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  }
+
   // ── CSS ──────────────────────────────────────────────────────────────────────
 
   var styleEl = document.createElement("style");
@@ -39,6 +83,8 @@
     "@keyframes sc-toast-in { from{opacity:0;transform:translateY(11px) scale(0.92)} to{opacity:1;transform:translateY(0) scale(1)} }",
     "@keyframes sc-row-in  { from{opacity:0;transform:translateX(-4px)} to{opacity:1;transform:translateX(0)} }",
     "#showcase-root-mobile * { box-sizing:border-box; }",
+    "#showcase-root-mobile.sc-idle * { animation-play-state:paused !important; }",
+    STILL ? "#showcase-root-mobile * { animation:none !important; transition:none !important; }" : "",
   ].join("\n");
   document.head.appendChild(styleEl);
 
@@ -130,7 +176,7 @@
     track.appendChild(handle);
     wrap.appendChild(track);
     var on = true;
-    setInterval(function() {
+    every(function() {
       on = !on;
       track.style.background = on ? "#012169" : "#cbced4";
       handle.style.transform = on ? "translateX(16.37px)" : "translateX(0)";
@@ -152,7 +198,7 @@
         "position:absolute;inset:0;" +
         "background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,0.5) 50%,transparent 100%);" +
         "background-size:200% 100%;" +
-        "animation:sc-shimmer 3.2s " + (delaySec||"0s") + " linear infinite;"
+        (STILL ? "background-position:200% 0;" : "animation:sc-shimmer 3.2s " + (delaySec||"0s") + " linear infinite;")
       );
     }
     // Image rect
@@ -260,7 +306,7 @@
     var MIN_WP=[25,10,38,5,18,42,8,30,15,22], MAX_WP=[71,88,55,95,62,78,84,50,91,66];
     var mi=0, mxi=0;
     function schedMin() {
-      setTimeout(function() {
+      later(function() {
         mi=(mi+1)%MIN_WP.length;
         var p=Math.max(4,Math.min(44,MIN_WP[mi]));
         minH.style.left=p+"%"; trackActive.style.left=p+"%";
@@ -269,7 +315,7 @@
       }, 1400+Math.random()*800);
     }
     function schedMax() {
-      setTimeout(function() {
+      later(function() {
         mxi=(mxi+1)%MAX_WP.length;
         var p=Math.max(56,Math.min(96,MAX_WP[mxi]));
         maxH.style.left=p+"%"; trackActive.style.right=(100-p)+"%";
@@ -277,7 +323,7 @@
         schedMax();
       }, 1800+Math.random()*1000);
     }
-    schedMin(); setTimeout(schedMax, 900);
+    schedMin(); later(schedMax, 900);
     canvas.appendChild(wrap);
   })();
 
@@ -326,16 +372,16 @@
       if (!toast) { cb && cb(); return; }
       toast.style.transition = "opacity 0.2s,transform 0.2s";
       toast.style.opacity = "0"; toast.style.transform = "translateY(-5px) scale(0.96)";
-      setTimeout(function() { if(toast){toast.remove();toast=null;} cb&&cb(); }, 220);
+      later(function() { if(toast){toast.remove();toast=null;} cb&&cb(); }, 220);
     }
 
     function cycle(d) {
-      setTimeout(function() {
+      later(function() {
         show();
-        setTimeout(function() { hide(function() { if(alive) cycle(900); }); }, 2800);
+        later(function() { hide(function() { if(alive) cycle(900); }); }, 2800);
       }, d||0);
     }
-    cycle(500);
+    if (STILL) show(); else cycle(500);
     canvas.appendChild(wrap);
   })();
 
@@ -363,7 +409,7 @@
     wrap.appendChild(row);
     var VALS=[88,32,46,95,3,71,58,14,79,41], vi=0;
     function next() {
-      setTimeout(function() {
+      later(function() {
         vi=(vi+1)%VALS.length;
         fill.style.width=VALS[vi]+"%";
         pctLbl.textContent=VALS[vi]+"%";
@@ -499,22 +545,22 @@
       inputBox.style.boxShadow = "0 0 0 0.625px rgba(0,0,0,0.2)";
       chevWrap.style.transform = "translateY(-50%) rotate(0deg)";
       popover.style.height="0"; popover.style.opacity="0";
-      setTimeout(function(){ if(popover){popover.remove();popover=null;rowEls=[];ckEls=[];} cb&&cb(); }, 280);
+      later(function(){ if(popover){popover.remove();popover=null;rowEls=[];ckEls=[];} cb&&cb(); }, 280);
     }
 
     function cycle(startDelay) {
       var ids=[];
-      ids.push(setTimeout(function(){
+      ids.push(later(function(){
         openDropdown();
         var t=480;
         HOVER_SEQ.forEach(function(ri,si){
-          ids.push(setTimeout(function(){ setHovered(ri); }, t));
+          ids.push(later(function(){ setHovered(ri); }, t));
           t+=HOVER_HOLDS[si];
         });
-        ids.push(setTimeout(function(){
+        ids.push(later(function(){
           setSelected(SELECTED_ROW); setHovered(-1);
-          ids.push(setTimeout(function(){
-            closeDropdown(function(){ if(alive) ids.push(setTimeout(function(){ cycle(0); }, 2200)); });
+          ids.push(later(function(){
+            closeDropdown(function(){ if(alive) ids.push(later(function(){ cycle(0); }, 2200)); });
           }, 600));
         }, t));
       }, startDelay||0));
