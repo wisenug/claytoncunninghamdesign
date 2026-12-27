@@ -235,8 +235,8 @@ window.addEventListener('pagereveal', function (e) {
 // Hero parallax: shrink padding + radius on scroll
 (function () {
   var hero = document.querySelector('.hero-image');
-  var heroImg = hero && hero.querySelector('img, video');
-  if (!hero || !heroImg || CCD.prefersReducedMotion) return;
+  var heroImgs = hero ? hero.querySelectorAll('img, video') : [];
+  if (!heroImgs.length || CCD.prefersReducedMotion) return;
   var basePad = parseFloat(getComputedStyle(hero).paddingLeft);
   var raf = 0;
   function updateHero() {
@@ -246,7 +246,7 @@ window.addEventListener('pagereveal', function (e) {
     var rad = (0.8 * (1 - p)).toFixed(3);
     hero.style.paddingLeft  = pad + 'px';
     hero.style.paddingRight = pad + 'px';
-    heroImg.style.borderRadius = rad + 'rem';
+    heroImgs.forEach(function (el) { el.style.borderRadius = rad + 'rem'; });
   }
   function schedule() { if (!raf) raf = requestAnimationFrame(updateHero); }
   window.addEventListener('scroll', schedule, { passive: true });
