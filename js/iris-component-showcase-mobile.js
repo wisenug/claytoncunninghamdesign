@@ -83,7 +83,7 @@
     "@keyframes sc-toast-in { from{opacity:0;transform:translateY(11px) scale(0.92)} to{opacity:1;transform:translateY(0) scale(1)} }",
     "@keyframes sc-row-in  { from{opacity:0;transform:translateX(-4px)} to{opacity:1;transform:translateX(0)} }",
     "#showcase-root-mobile * { box-sizing:border-box; }",
-    "#showcase-root-mobile.sc-idle * { animation-play-state:paused !important; }",
+    "#showcase-root-mobile.sc-idle .sc-loop { animation-play-state:paused !important; }", // loops only: entrances must finish
     STILL ? "#showcase-root-mobile * { animation:none !important; transition:none !important; }" : "",
   ].join("\n");
   document.head.appendChild(styleEl);
@@ -153,6 +153,7 @@
     ]);
     arcSvg.style.cssText = "position:absolute;inset:0;width:100%;height:100%;" +
       "transform-origin:50% 50%;animation:sc-spin 0.95s linear infinite;";
+    arcSvg.setAttribute("class", "sc-loop");
     wrap.appendChild(trackSvg);
     wrap.appendChild(arcSvg);
     canvas.appendChild(wrap);
@@ -194,12 +195,14 @@
 
   (function() {
     function shimmer(delaySec) {
-      return div(
+      var bar = div(
         "position:absolute;inset:0;" +
         "background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,0.5) 50%,transparent 100%);" +
         "background-size:200% 100%;" +
         (STILL ? "background-position:200% 0;" : "animation:sc-shimmer 3.2s " + (delaySec||"0s") + " linear infinite;")
       );
+      bar.className = "sc-loop";
+      return bar;
     }
     // Image rect
     var imgRect = div(

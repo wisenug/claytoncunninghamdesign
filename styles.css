@@ -813,7 +813,7 @@ footer {
   border: 1.5px solid currentColor;
   border-radius: 50%;
   background: var(--color-bg);
-  color: var(--color-black);
+  color: var(--color-fg);
   cursor: pointer;
   opacity: 0.55;
   transition: opacity 0.2s ease;
@@ -843,7 +843,7 @@ footer {
   border-radius: 0.6rem;
   border: 1px solid currentColor;
   background: var(--color-bg);
-  color: var(--color-black);
+  color: var(--color-fg);
   font-family: var(--font-body);
   font-size: 1.3rem;
   font-weight: 500;

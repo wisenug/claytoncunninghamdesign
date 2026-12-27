@@ -95,7 +95,7 @@
     "@keyframes sc-tooltip-in { from{opacity:0;transform:scale(0.82) translateY(12px)} to{opacity:1;transform:scale(1) translateY(0)} }",
     "@keyframes sc-row-in { from{opacity:0;transform:translateX(-8px)} to{opacity:1;transform:translateX(0)} }",
     "#showcase-root * { box-sizing:border-box; }",
-    "#showcase-root.sc-idle * { animation-play-state:paused !important; }",
+    "#showcase-root.sc-idle .sc-loop { animation-play-state:paused !important; }", // loops only: entrances must finish
     STILL ? "#showcase-root * { animation:none !important; transition:none !important; }" : "",
   ].join("\n");
   document.head.appendChild(styleEl);
@@ -213,6 +213,7 @@
     ]);
     arcSvg.style.cssText = "position:absolute;inset:0;width:100%;height:100%;" +
       "transform-origin:50% 50%;animation:sc-spin 0.95s linear infinite;";
+    arcSvg.setAttribute("class", "sc-loop");
     wrap.appendChild(trackSvg);
     wrap.appendChild(arcSvg);
     canvas.appendChild(wrap);
@@ -222,12 +223,14 @@
 
   (function() {
     function shimmer(delaySec) {
-      return div(
+      var bar = div(
         "position:absolute;inset:0;" +
         "background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,0.5) 50%,transparent 100%);" +
         "background-size:200% 100%;" +
         (STILL ? "background-position:200% 0;" : "animation:sc-shimmer 3.2s " + (delaySec||"0s") + " linear infinite;")
       );
+      bar.className = "sc-loop";
+      return bar;
     }
     var imgRect = div(
       "position:absolute;left:710px;top:185px;width:216.898px;height:134px;" +

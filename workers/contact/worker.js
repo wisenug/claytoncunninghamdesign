@@ -104,6 +104,11 @@ export default {
     // Spam is mostly link lists. A real inquiry rarely needs more than a couple.
     if (countLinks(message) + countLinks(name) > MAX_LINKS) return reply(false, 400, 'too_many_links');
 
+    if (!env.CONTACT_TO) {
+      console.error('contact: CONTACT_TO secret is not set');
+      return reply(false, 500, 'misconfigured');
+    }
+
     try {
       const to = env.CONTACT_TO;
       await env.MAIL.send(new EmailMessage(FROM, to, buildMessage({ name, email, message, to })));
